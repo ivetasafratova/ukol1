@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Labyrint stylů</title>
+    <style>
+        :root { --primary: #00d2ff; --secondary: #3a7bd5; --bg: #121212; --card: #1e1e1e; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); color: white; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        #game-box { background: var(--card); padding: 30px; border-radius: 15px; box-shadow: 0 0 30px rgba(0,210,255,0.3); width: 90%; max-width: 650px; border-top: 5px solid var(--primary); }
+        .progress { font-size: 0.9em; color: var(--primary); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px; }
+        .excerpt { background: #252525; padding: 20px; border-radius: 8px; border-left: 4px solid var(--secondary); margin: 20px 0; font-style: italic; line-height: 1.6; }
+        .options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
+        button { padding: 12px; border: none; border-radius: 6px; background: #333; color: white; cursor: pointer; transition: 0.2s; font-size: 15px; }
+        button:hover { background: #444; border-color: var(--primary); }
+        button.correct { background: #27ae60 !important; }
+        button.wrong { background: #c0392b !important; }
+        #next-btn { width: 100%; margin-top: 20px; background: var(--primary); color: #000; font-weight: bold; display: none; }
+        .hidden { display: none; }
+        #final-screen { text-align: center; }
+        h1 { margin-top: 0; color: var(--primary); }
+    </style>
+</head>
+<body>
+
+<div id="game-box">
+    <div id="quiz-screen">
+        <div class="progress">Úkol: <span id="current-idx">1</span> / 10</div>
+        <h2 id="question-text">Urči funkční styl/postup:</h2>
+        <div class="excerpt" id="excerpt-text">Načítám úryvek...</div>
+        <div class="options" id="options-container">
+            </div>
+        <button id="next-btn" onclick="loadNextQuestion()">Další úkol →</button>
+    </div>
+
+    <div id="final-screen" class="hidden">
+        <h1>GRATULUJI!</h1>
+        <p>Prošel jsi všech 10 nástrah stylistiky a slohu.</p>
+        <p>Tvoje hodnocení: <strong>Mistr rétoriky</strong></p>
+        <p>Jako odměnu získáváš písmeno <strong>S</strong> a <strong>Y</strong>.</p>
+        <button onclick="location.reload()" style="background: var(--primary); color: black;">Hrát znovu</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        { text: "„Včera v odpoledních hodinách došlo na křižovatce ulic hlavní a vedlejší k dopravní nehodě dvou osobních vozidel. Nikdo nebyl zraněn.“", options: ["Publicistický", "Administrativní", "Umělecký", "Odborný"], correct: 0, type: "funkční styl" },
+        { text: "„Byl pozdní večer – první máj – večerní máj – byl lásky čas. Hrdliččin zval ku lásce hlas, kde borový zaváněl háj.“", options: ["Odborný", "Umělecký", "Publicistický", "Administrativní"], correct: 1, type: "funkční styl" },
+        { text: "„Molekula vody (H2O) se skládá ze dvou atomů vodíku a jednoho atomu kyslíku, které jsou propojeny polární kovalentní vazbou.“", options: ["Odborný", "Publicistický", "Prostě sdělovací", "Umělecký"], correct: 0, type: "funkční styl" },
+        { text: "„Hele, zítra v šest u kina, platí? Nezapomeň vzít ty lístky, jinak jsme nahraní.“", options: ["Administrativní", "Odborný", "Prostě sdělovací", "Publicistický"], correct: 2, type: "funkční styl" },
+        { text: "„Vysoký muž s hustým obočím a orlím nosem stál u okna. Na sobě měl dlouhý černý kabát, který mu sahal až ke kotníkům.“", options: ["Informační", "Popisný", "Výkladový", "Vyprávěcí"], correct: 1, type: "slohový postup" },
+        { text: "„Sněmovna dnes po dlouhé debatě schválila nový zákon o ochraně přírody. Pro hlasovalo 105 poslanců, proti jich bylo 40.“", options: ["Umělecký", "Odborný", "Publicistický", "Prostě sdělovací"], correct: 2, type: "funkční styl" },
+        { text: "„Vzal klíč, opatrně ho zasunul do zámku a otočil. Dveře s vrznutím povolily. Vkročil dovnitř a v tu ránu se za ním ozval výkřik.“", options: ["Vyprávěcí", "Popisný", "Informační", "Výkladový"], correct: 0, type: "slohový postup" },
+        { text: "„Žádám o uvolnění mé dcery z vyučování v termínu od 10. do 12. dubna z rodinných důvodů. Předem děkuji za kladné vyřízení.“", options: ["Odborný", "Publicistický", "Administrativní", "Umělecký"], correct: 2, type: "funkční styl" },
+        { text: "„Zatmění Slunce vzniká tehdy, když se Měsíc dostane mezi Slunce a Zemi, takže částečně nebo úplně zakryje sluneční kotouč.“", options: ["Vyprávěcí", "Informační", "Popisný", "Výkladový"], correct: 3, type: "slohový postup" },
+        { text: "„Ahoj babi, posílám pozdrav z hor! Je tu krásně, pořád svítí sluníčko a lyžovačka je super. Už se těším na tvoje buchty!“", options: ["Informační", "Popisný", "Vyprávěcí", "Výkladový"], correct: 0, type: "slohový postup" }
+    ];
+
+    let currentQ = 0;
+
+    function initQuestion() {
+        const q = questions[currentQ];
+        document.getElementById('current-idx').textContent = currentQ + 1;
+        document.getElementById('question-text').textContent = "Urči " + q.type + ":";
+        document.getElementById('excerpt-text').textContent = q.text;
+        
+        const container = document.getElementById('options-container');
+        container.innerHTML = '';
+        
+        q.options.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.textContent = opt;
+            btn.onclick = () => checkAnswer(index, btn);
+            container.appendChild(btn);
+        });
+        document.getElementById('next-btn').style.display = 'none';
+    }
+
+    function checkAnswer(idx, btn) {
+        const q = questions[currentQ];
+        const buttons = document.querySelectorAll('#options-container button');
+        
+        // Zablokovat další klikání
+        buttons.forEach(b => b.disabled = true);
+
+        if(idx === q.correct) {
+            btn.classList.add('correct');
+            document.getElementById('next-btn').style.display = 'block';
+        } else {
+            btn.classList.add('wrong');
+            // Zvýraznit správnou odpověď
+            buttons[q.correct].classList.add('correct');
+            setTimeout(() => {
+                alert("Chyba! Zkus tento úkol znovu.");
+                resetQuestion();
+            }, 1000);
+        }
+    }
+
+    function resetQuestion() {
+        const buttons = document.querySelectorAll('#options-container button');
+        buttons.forEach(b => {
+            b.disabled = false;
+            b.classList.remove('correct', 'wrong');
+        });
+    }
+
+    function loadNextQuestion() {
+        currentQ++;
+        if(currentQ < questions.length) {
+            initQuestion();
+        } else {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('final-screen').classList.remove('hidden');
+        }
+    }
+
+    // Start hry
+    initQuestion();
+</script>
+
+</body>
+</html>
